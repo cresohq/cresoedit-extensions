@@ -3,7 +3,7 @@
 //! Displayed space has its origin at the displayed top-left corner of the page box, y pointing
 //! down, after the page's own `/Rotate` (clockwise).
 
-use creso_extension_api::paged::PageRotation;
+use crate::model::Rotation as PageRotation;
 
 /// A page's visible box in user space plus its `/Rotate`.
 #[derive(Debug, Clone, Copy, PartialEq)]

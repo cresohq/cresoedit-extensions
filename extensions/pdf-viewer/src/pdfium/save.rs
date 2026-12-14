@@ -2,16 +2,16 @@
 
 use std::path::Path;
 
-use creso_extension_api::paged::{Markup, PageRotation, SavePage};
 use pdfium_render::prelude::{
-    PdfColor, PdfDocument, PdfPage, PdfPageAnnotationCommon, PdfPageRenderRotation, PdfPoints,
-    PdfQuadPoints, PdfRect, Pdfium,
+    PdfColor, PdfDocument, PdfPage, PdfPageAnnotationCommon, PdfPoints, PdfQuadPoints, PdfRect,
+    Pdfium,
 };
 
-use crate::document::{page_box, pdfium_rotation};
+use super::document::{page_box, page_rotation, pdfium_rotation};
+use crate::model::{Markup, Rotation, SavePage};
 
 /// Writes `source` with `pages` in order and `markup` added to `output`.
-pub(crate) fn save(
+pub(super) fn save(
     pdfium: &Pdfium,
     source: &Path,
     output: &Path,
@@ -78,20 +78,11 @@ fn edit_pages(
 ) -> Result<(), String> {
     for page in pages {
         let mut target = page_at(document, page.source)?;
-        for mark in markup.iter().filter(|mark| mark.page() == page.source) {
+        for mark in markup.iter().filter(|mark| mark.page == page.source) {
             add_markup(&mut target, mark)?;
         }
-        if page.rotation != PageRotation::None {
-            let current = match target.rotation().unwrap_or(PdfPageRenderRotation::None) {
-                PdfPageRenderRotation::None => PageRotation::None,
-                PdfPageRenderRotation::Degrees90 => PageRotation::Clockwise,
-                PdfPageRenderRotation::Degrees180 => PageRotation::Half,
-                PdfPageRenderRotation::Degrees270 => PageRotation::CounterClockwise,
-            };
-            let mut total = current;
-            for _ in 0..page.rotation.degrees() / 90 {
-                total = total.rotate_right();
-            }
+        if page.rotation != Rotation::None {
+            let total = page_rotation(&target).then(page.rotation);
             target.set_rotation(pdfium_rotation(total));
         }
     }
@@ -99,9 +90,9 @@ fn edit_pages(
 }
 
 fn add_markup(page: &mut PdfPage<'_>, mark: &Markup) -> Result<(), String> {
-    let Markup::Highlight { quads, color, .. } = mark;
+    let Markup { quads, color, .. } = mark;
     let page_box = page_box(page)?;
-    let [red, green, blue] = color.0;
+    let [red, green, blue] = *color;
     let mut bounds: Option<[f32; 4]> = None;
     let corners: Vec<[(f32, f32); 4]> = quads
         .iter()

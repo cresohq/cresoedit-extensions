@@ -1,6 +1,6 @@
 //! Text layer assembly (PDFium's UTF-16 units to Unicode scalars) and search over it.
 
-use creso_extension_api::paged::{SearchHit, TextChar};
+use crate::model::TextChar;
 
 /// One character as PDFium reports it, with its box already in displayed space.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -90,51 +90,11 @@ fn union(a: Option<[f32; 4]>, b: Option<[f32; 4]>) -> Option<[f32; 4]> {
     }
 }
 
-/// Folds a character for comparison: whitespace is one class, case optionally ignored.
-fn fold(c: char, match_case: bool) -> char {
-    if c.is_whitespace() {
-        ' '
-    } else if match_case {
-        c
-    } else {
-        let mut lower = c.to_lowercase();
-        match (lower.next(), lower.next()) {
-            (Some(single), None) => single,
-            _ => c,
-        }
-    }
-}
-
-/// Finds non-overlapping matches of `query` in one page's `chars`.
-pub(crate) fn find(chars: &[TextChar], page: u32, query: &str, match_case: bool) -> Vec<SearchHit> {
-    let needle: Vec<char> = query.chars().map(|c| fold(c, match_case)).collect();
-    let hay: Vec<char> = chars
-        .iter()
-        .map(|entry| fold(entry.c, match_case))
-        .collect();
-    let mut hits = Vec::new();
-    if needle.is_empty() || needle.len() > hay.len() {
-        return hits;
-    }
-    let mut start = 0;
-    while let Some(window) = hay.get(start..start + needle.len()) {
-        if window == needle.as_slice() {
-            hits.push(SearchHit {
-                page,
-                start: u32::try_from(start).unwrap_or(u32::MAX),
-                len: u32::try_from(needle.len()).unwrap_or(u32::MAX),
-            });
-            start += needle.len();
-        } else {
-            start += 1;
-        }
-    }
-    hits
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::SearchHit;
+    use crate::search::find;
 
     const fn raw(value: u32, generated: bool) -> RawChar {
         RawChar {
