@@ -54,7 +54,9 @@ echo "==> Running tests"
 run test ${locked[@]+"${locked[@]}"} --workspace
 
 echo "==> Checking dependencies"
-if command -v cargo-deny >/dev/null 2>&1; then
+if [ "${#sdk[@]}" -gt 0 ]; then
+    echo "NOTE: Skipped with another SDK, because Cargo.lock names the published one."
+elif command -v cargo-deny >/dev/null 2>&1; then
     cargo deny --locked --log-level error check -D unmatched-skip -D unnecessary-skip
 elif [ -n "${CI:-}" ]; then
     echo "NOTE: cargo-deny has a CI job of its own."
