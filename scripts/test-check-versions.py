@@ -18,6 +18,9 @@ class CheckVersions(unittest.TestCase):
         self.git("init", "-q")
         self.write("1.0.0")
         self.file("crates/creso-workbook/src/lib.rs", "// one\n")
+        self.file("crates/creso-workbook/Cargo.toml", '[dependencies]\nzip = "9"\n[dev-dependencies]\nproptest = "1"\n')
+        self.file("Cargo.toml", "[profile.release]\nlto = true\n")
+        self.lock()
         self.published = f'commit = "{self.commit()}"\n'
 
     def git(self, *args):
@@ -32,6 +35,15 @@ class CheckVersions(unittest.TestCase):
     def write(self, version, cargo=None):
         self.file("extensions/tables/extension.toml", f'id = "creso.tables"\nversion = "{version}"\n')
         self.file("extensions/tables/Cargo.toml", f'[package]\nversion = "{cargo or version}"\n')
+
+    def lock(self, **versions):
+        crates = {"zip": "9.0.0", "crc32": "1.0.0", "proptest": "1.0.0", "ureq": "3.0.0"} | versions
+        needs = {"creso-tables": ["creso-workbook"], "creso-workbook": ["zip", "proptest"], "zip": ["crc32"]}
+        everything = {"creso-tables": "1.0.0", "creso-workbook": "0.1.0"} | crates
+        self.file("Cargo.lock", "".join(
+            f'[[package]]\nname = "{name}"\nversion = "{version}"\ndependencies = {needs.get(name, [])}\n\n'
+            for name, version in everything.items()
+        ))
 
     def commit(self):
         self.git("add", "-A")
@@ -56,6 +68,14 @@ class CheckVersions(unittest.TestCase):
                 self.commit()
                 self.assertIn(f"{name} changed since 1.0.0", self.check()[1])
                 self.git("reset", "-q", "--hard", "HEAD~1")
+
+    def test_new_crates_inside_need_a_higher_version(self):
+        self.lock(crc32="1.0.1")
+        self.assertIn("The crate crc32 changed", self.check()[1])
+        self.lock(proptest="1.1.0", ureq="3.1.0")
+        self.assertEqual(self.check(), (None, None), "tests and other extensions use these")
+        self.file("Cargo.toml", "[profile.release]\nlto = false\n")
+        self.assertIn("[profile.release] changed", self.check()[1])
 
     def test_a_higher_version_waits_to_be_published(self):
         self.file("extensions/tables/src/main.rs", "// two\n")

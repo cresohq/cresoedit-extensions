@@ -35,7 +35,7 @@ cargo test -p creso-hex-editor         # one extension
 
 The first build of PDF Viewer downloads PDFium once and checks its [checksum](extensions/pdf-viewer/README.md#pdfium-build).
 
-To try a change of the SDK before it is on crates.io, pass a checkout of CresoEdit: `./scripts/check.sh --sdk ../cresoedit`.
+To try a change of the SDK before it is on crates.io, pass a checkout of CresoEdit: `./scripts/check.sh --sdk ../cresoedit`, and the same for `package.sh`.
 
 ## Write your own extension
 

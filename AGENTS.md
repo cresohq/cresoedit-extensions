@@ -24,7 +24,7 @@ Rules for every change in this repository, for people and agents. [README.md](RE
 
 ## Before you finish
 - `./scripts/check.sh` ends with `CHECKS PASSED.`
-- A changed extension has a higher version in `extension.toml` **and** `Cargo.toml` (`scripts/check-versions.py` says when). Texts such as READMEs need none.
+- A changed extension has a higher version in `extension.toml` **and** `Cargo.toml` (`scripts/check-versions.py` says when). New versions of the crates inside it count as a change, texts such as READMEs do not.
 - What users notice is in [CHANGELOG.md](CHANGELOG.md) under **Unreleased**, as `**<Extension> <version>:** …`. If the behavior in [the user guide](https://github.com/cresohq/cresoedit/blob/main/docs/user/extensions.md) changes, that takes a pull request in `cresoedit`.
 
 ## Publish a version
