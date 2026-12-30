@@ -15,9 +15,10 @@ cd "$(dirname "$0")/.."
 # shellcheck source=scripts/sdk.sh
 . scripts/sdk.sh
 
+checkout=""
 case "${1:-}" in
     "") ;;
-    --sdk) use_sdk "${2:-}" ;;
+    --sdk) checkout="${2:?--sdk needs a CresoEdit checkout}" ;;
     *)
         echo "usage: $0 [--sdk <CresoEdit checkout>]" >&2
         exit 2
@@ -29,6 +30,9 @@ python3 -I scripts/check-sources.py
 python3 -I scripts/test-check-versions.py
 python3 -I scripts/check-versions.py
 cargo fmt --all -- --check
+
+# Only now: another SDK changes Cargo.lock, which check-versions.py compares with the published one.
+if [ -n "$checkout" ]; then use_sdk "$checkout"; fi
 
 echo "==> Running Clippy"
 run clippy ${locked[@]+"${locked[@]}"} --workspace --all-targets -- -D warnings
