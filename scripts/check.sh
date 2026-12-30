@@ -5,6 +5,7 @@
 #   ./scripts/check.sh --sdk <checkout>   with the SDK of a CresoEdit checkout, to try SDK changes
 #                                         before they are published
 set -euo pipefail
+caller="$PWD"
 cd "$(dirname "$0")/.."
 # shellcheck source=scripts/modern-python.sh
 . scripts/modern-python.sh
@@ -16,7 +17,7 @@ locked=(--locked)
 case "${1:-}" in
     "") ;;
     --sdk)
-        path="$(cd "${2:?--sdk needs a CresoEdit checkout}/crates/creso-extension-api" && pwd)"
+        path="$(cd "$caller" && cd "${2:?--sdk needs a CresoEdit checkout}/crates/creso-extension-api" && pwd)"
         case "$OSTYPE" in msys* | cygwin*) path="$(cygpath -m "$path")" ;; esac
         sdk=(--config "patch.crates-io.creso-extension-api.path=\"$path\"")
         # The other SDK gets into Cargo.lock for the time of the check only.
