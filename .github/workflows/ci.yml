@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      sdk_ref:
+        description: Branch, tag or commit of cresohq/cresoedit whose unreleased SDK to build with (empty for crates.io)
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        # The systems the packages are built on (extension-release.yml in cresohq/cresoedit).
+        runner: [ubuntu-24.04, macos-15, windows-2025]
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Windows images convert line endings on checkout, which breaks scripts and byte-exact tests.
+      - name: Keep line endings
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # scripts/check-versions.py compares with the published commits.
+          fetch-depth: 0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: inputs.sdk_ref
+        with:
+          repository: cresohq/cresoedit
+          ref: ${{ inputs.sdk_ref }}
+          path: target/cresoedit
+          persist-credentials: false
+      - name: Install Rust tooling
+        run: rustup toolchain install --no-self-update
+      - name: Cache Cargo build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Run all checks
+        env:
+          SDK_REF: ${{ inputs.sdk_ref }}
+        run: |
+          if [ -n "$SDK_REF" ]; then
+            ./scripts/check.sh --sdk target/cresoedit
+          else
+            ./scripts/check.sh
+          fi
+      - name: Build all packages
+        run: ./scripts/package.sh all
+
+  deny:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          arguments: --locked
+          command-arguments: --hide-inclusion-graph -D unmatched-skip -D unnecessary-skip
