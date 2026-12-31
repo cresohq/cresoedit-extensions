@@ -2,6 +2,12 @@
 
 The extensions made by [CresoEdit](https://github.com/cresohq/cresoedit). They use only what every other developer has: the [extension SDK](https://crates.io/crates/creso-extension-api) from crates.io. Build them, change them, or start your own from one of them.
 
+**Let your coding agent build one.** Paste this prompt into Claude Code, Codex, or another agent and say what the extension should do:
+
+```text
+Read https://edit.creso.dev/extension-skill.md and build a CresoEdit extension that …
+```
+
 | Extension | What it does | Shows how to build |
 | --- | --- | --- |
 | [Color Picker](extensions/color-picker) | Swatches and a picker for color literals | a language tool |
@@ -39,7 +45,7 @@ To try a change of the SDK before it is on crates.io, pass a checkout of CresoEd
 
 ## Write your own extension
 
-- [Developer guide](https://github.com/cresohq/cresoedit/blob/main/docs/extension-api.md) and [template](https://github.com/cresohq/cresoedit/tree/main/crates/creso-extension-api/template)
+- [Developer guide](https://edit.creso.dev/docs/rust-extensions/) and [template](https://github.com/cresohq/cresoedit/tree/main/crates/creso-extension-api/template)
 - [SDK on crates.io](https://crates.io/crates/creso-extension-api) and its [examples](https://github.com/cresohq/cresoedit/tree/main/crates/creso-extension-api/examples), under `MIT OR Apache-2.0`
 - [Catalog of extensions](https://github.com/cresohq/cresoedit-addons), where you can submit yours
 
